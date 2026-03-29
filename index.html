@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadFlow AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        primary: { DEFAULT: '#2563EB', dark: '#1D4ED8', light: '#DBEAFE', 50: '#EFF6FF' },
+                        success: { DEFAULT: '#16A34A', light: '#DCFCE7' },
+                        warning: { DEFAULT: '#F59E0B', light: '#FEF3C7' },
+                        danger: { DEFAULT: '#DC2626', light: '#FEE2E2' },
+                        surface: '#F9FAFB',
+                        sidebar: '#0F172A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --spacing: 8px;
+            --border: #E5E7EB;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --text-tertiary: #9CA3AF;
+        }
+        body { overflow: hidden; height: 100vh; }
+        * { scrollbar-width: thin; scrollbar-color: #D1D5DB transparent; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+
+        .screen { display: none; height: 100%; overflow-y: auto; }
+        .screen.active { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .nav-item { transition: all 0.15s ease; }
+        .nav-item:hover { background: rgba(255,255,255,0.06); }
+        .nav-item.active { background: #2563EB; color: #fff; }
+        .nav-item.active svg { stroke: #fff; }
+
+        .table-row { transition: background 0.1s ease; }
+        .table-row:hover { background: #F3F4F6; }
+        .table-row.clickable { cursor: pointer; }
+
+        .tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
+
+        .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+
+        .btn-primary { background: #2563EB; color: #fff; padding: 8px 20px; border-radius: 8px; font-weight: 600; font-size: 14px; transition: all 0.15s; border: none; cursor: pointer; }
+        .btn-primary:hover { background: #1D4ED8; box-shadow: 0 2px 8px rgba(37,99,235,0.3); }
+        .btn-secondary { background: #fff; color: #374151; padding: 8px 20px; border-radius: 8px; font-weight: 600; font-size: 14px; transition: all 0.15s; border: 1px solid var(--border); cursor: pointer; }
+        .btn-secondary:hover { background: #F9FAFB; border-color: #D1D5DB; }
+
+        .input-field { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; background: #fff; width: 100%; font-family: inherit; }
+        .input-field:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .input-field::placeholder { color: var(--text-tertiary); }
+
+        select.input-field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; cursor: pointer; }
+
+        .timeline-item { position: relative; padding-left: 32px; padding-bottom: 24px; }
+        .timeline-item::before { content: ''; position: absolute; left: 7px; top: 24px; bottom: 0; width: 2px; background: #E5E7EB; }
+        .timeline-item:last-child::before { display: none; }
+        .timeline-dot { position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; }
+
+        .rule-item { transition: all 0.15s; cursor: pointer; }
+        .rule-item:hover { background: #F9FAFB; }
+        .rule-item.selected { background: #EFF6FF; border-color: #2563EB; }
+
+        .flow-block { background: #fff; border: 2px solid var(--border); border-radius: 12px; padding: 16px 20px; min-width: 200px; transition: border-color 0.15s; }
+        .flow-block:hover { border-color: #93C5FD; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; animation: fadeIn 0.15s ease; }
+        .modal-content { background: #fff; border-radius: 16px; padding: 32px; width: 480px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.2s ease; }
+        @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #111827; color: #fff; padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 500; z-index: 200; animation: slideUp 0.2s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+
+        .toggle { width: 40px; height: 22px; border-radius: 11px; background: #D1D5DB; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+        .toggle.active { background: #2563EB; }
+        .toggle::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+        .toggle.active::after { transform: translateX(18px); }
+
+        .funnel-step { height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; margin: 0 auto; transition: all 0.3s ease; }
+
+        .kpi-card { transition: box-shadow 0.2s, transform 0.2s; }
+        .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); transform: translateY(-1px); }
+    </style>
+</head>
+<body class="font-sans bg-surface text-gray-900 flex h-screen">
+
+    <!-- 侧边栏 -->
+    <aside class="w-[240px] bg-sidebar flex flex-col flex-shrink-0">
+        <!-- Logo -->
+        <div class="px-6 py-5 flex items-center gap-2.5">
+            <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div>
+                <span class="text-white font-bold text-[15px] tracking-tight">LeadFlow</span>
+                <span class="text-primary font-extrabold text-[15px] ml-0.5">AI</span>
+            </div>
+        </div>
+
+        <!-- 导航 -->
+        <nav class="flex-1 px-3 mt-2 space-y-1">
+            <div class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-3 mb-3">Main</div>
+            <button onclick="switchScreen('listing')" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400" data-screen="listing">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Lead Listing
+            </button>
+            <button onclick="switchScreen('details')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400" data-screen="details">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Lead Details
+            </button>
+            <button onclick="switchScreen('automation')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400" data-screen="automation">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Automation
+            </button>
+            <button onclick="switchScreen('dashboard')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400" data-screen="dashboard">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Dashboard
+            </button>
+        </nav>
+
+        <!-- 底部 -->
+        <div class="px-3 pb-4 space-y-1 border-t border-white/10 pt-4 mt-2">
+            <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-500 hover:bg-white/5 transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Settings
+            </button>
+            <div class="flex items-center gap-3 px-3 py-2">
+                <div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">SG</div>
+                <div class="flex-1 min-w-0">
+                    <div class="text-white text-sm font-medium truncate">Sudarshan G</div>
+                    <div class="text-gray-500 text-xs truncate">Sales Manager</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区域 -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- 顶部导航栏 -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 flex-shrink-0">
+            <div>
+                <h1 id="page-title" class="text-lg font-bold text-gray-900">Lead Listing</h1>
+                <p id="page-subtitle" class="text-xs text-gray-400 mt-0.5">Manage and track all your sales leads</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button class="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-danger rounded-full"></span>
+                </button>
+                <div class="w-px h-8 bg-gray-200"></div>
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold">SG</div>
+                    <div class="text-right">
+                        <div class="text-sm font-semibold text-gray-900">Sudarshan G</div>
+                        <div class="text-xs text-gray-400">Sales Manager</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ====== Screen 1: Lead Listing ====== -->
+        <section id="screen-listing" class="screen active flex-1 p-8">
+            <!-- 筛选栏 -->
+            <div class="flex items-center gap-3 mb-6 flex-wrap">
+                <div class="relative flex-1 min-w-[240px]">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" class="input-field pl-10" placeholder="Search leads..." oninput="filterLeads()">
+                </div>
+                <select id="filter-status" class="input-field w-[150px]" onchange="filterLeads()">
+                    <option value="">All Status</option>
+                    <option value="New">New</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="Qualified">Qualified</option>
+                    <option value="Converted">Converted</option>
+                    <option value="Lost">Lost</option>
+                </select>
+                <select id="filter-source" class="input-field w-[150px]" onchange="filterLeads()">
+                    <option value="">All Sources</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="Google Ads">Google Ads</option>
+                    <option value="Website">Website</option>
+                    <option value="Referral">Referral</option>
+                    <option value="Walk-in">Walk-in</option>
+                </select>
+                <select id="filter-assigned" class="input-field w-[160px]" onchange="filterLeads()">
+                    <option value="">All Assigned</option>
+                    <option value="Sarah Chen">Sudarshan</option>
+                    <option value="Mike Torres">Mike Torres</option>
+                    <option value="James Park">James Park</option>
+                </select>
+                <button class="btn-primary flex items-center gap-2" onclick="openModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add Lead
+                </button>
+            </div>
+
+            <!-- 表格 -->
+            <div class="card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full" style="min-width: 1100px;">
+                        <thead>
+                            <tr class="border-b border-gray-100">
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-3" style="width:200px">Name</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:140px">Phone</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:120px">Source</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:120px">Status</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:100px">Priority</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:140px">Assigned To</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:140px">Last Contacted</th>
+                                <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:140px">Next Follow-up</th>
+                                <th class="text-center text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-3" style="width:80px">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leads-table-body"></tbody>
+                    </table>
+                </div>
+                <!-- 表格底部 -->
+                <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/50">
+                    <span id="lead-count" class="text-sm text-gray-500"></span>
+                    <div class="flex items-center gap-1">
+                        <button class="px-3 py-1.5 text-sm text-gray-400 rounded-md hover:bg-gray-100">Previous</button>
+                        <button class="px-3 py-1.5 text-sm bg-primary text-white rounded-md font-medium">1</button>
+                        <button class="px-3 py-1.5 text-sm text-gray-500 rounded-md hover:bg-gray-100">2</button>
+                        <button class="px-3 py-1.5 text-sm text-gray-500 rounded-md hover:bg-gray-100">3</button>
+                        <button class="px-3 py-1.5 text-sm text-gray-500 rounded-md hover:bg-gray-100">Next</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Screen 2: Lead Details ====== -->
+        <section id="screen-details" class="screen flex-1 p-8">
+            <!-- 返回按钮 -->
+            <button onclick="switchScreen('listing')" class="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 mb-6 transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Back to Leads
+            </button>
+
+            <div class="flex gap-6" style="min-height: calc(100vh - 140px);">
+                <!-- 左栏 70% -->
+                <div class="flex-[7] min-w-0 space-y-6">
+                    <!-- 客户头部 -->
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div id="detail-avatar" class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary text-lg font-bold">JR</div>
+                                <div>
+                                    <h2 id="detail-name" class="text-2xl font-bold text-gray-900">James Rodriguez</h2>
+                                    <div class="flex items-center gap-4 mt-1">
+                                        <span id="detail-phone" class="text-sm text-gray-500 flex items-center gap-1.5">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                            (555) 234-5678
+                                        </span>
+                                        <span id="detail-email" class="text-sm text-gray-500">j.rodriguez@email.com</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button class="btn-primary flex items-center gap-2">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    Call Lead
+                                </button>
+                                <button class="btn-secondary flex items-center gap-2">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    SMS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 时间线 -->
+                    <div class="card p-6">
+                        <h3 class="text-base font-bold text-gray-900 mb-5">Activity Timeline</h3>
+                        <div id="timeline-container">
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-primary bg-primary-50"><div class="w-1.5 h-1.5 rounded-full bg-primary"></div></div>
+                                <div>
+                                    <div class="flex items-center gap-2"><span class="text-sm font-semibold text-gray-900">Call connected — interested in SUV models</span></div>
+                                    <p class="text-xs text-gray-500 mt-1">Discussed Toyota RAV4 and Honda CR-V. Customer wants to schedule a test drive this weekend. Budget around $35K.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 2:30 PM</span>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-primary bg-primary-50"><div class="w-1.5 h-1.5 rounded-full bg-primary"></div></div>
+                                <div>
+                                    <span class="text-sm font-semibold text-gray-900">SMS sent with promotional offer</span>
+                                    <p class="text-xs text-gray-500 mt-1">Sent current financing offer: 2.9% APR for 60 months on select SUV models.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 11:15 AM</span>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-warning bg-warning-light"><div class="w-1.5 h-1.5 rounded-full bg-warning"></div></div>
+                                <div>
+                                    <span class="text-sm font-semibold text-gray-900">Call attempted — no answer</span>
+                                    <p class="text-xs text-gray-500 mt-1">Left voicemail requesting callback.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 10:50 AM</span>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-danger bg-danger-light"><div class="w-1.5 h-1.5 rounded-full bg-danger"></div></div>
+                                <div>
+                                    <span class="text-sm font-semibold text-gray-900">SLA alert — 15 min window approaching</span>
+                                    <p class="text-xs text-gray-500 mt-1">Automated notification sent to assigned rep.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 10:45 AM</span>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-gray-300 bg-gray-100"><div class="w-1.5 h-1.5 rounded-full bg-gray-400"></div></div>
+                                <div>
+                                    <span class="text-sm font-semibold text-gray-900">Auto-assigned to Sarah Chen</span>
+                                    <p class="text-xs text-gray-500 mt-1">Round-robin assignment via automation rule.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 10:32 AM</span>
+                                </div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot border-success bg-success-light"><div class="w-1.5 h-1.5 rounded-full bg-success"></div></div>
+                                <div>
+                                    <span class="text-sm font-semibold text-gray-900">Lead created via Facebook form</span>
+                                    <p class="text-xs text-gray-500 mt-1">Submitted inquiry for SUV models through "Summer Sales Event" campaign.</p>
+                                    <span class="text-xs text-gray-400 mt-1 block">Today at 10:30 AM</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 备注 -->
+                    <div class="card p-6">
+                        <h3 class="text-base font-bold text-gray-900 mb-4">Notes</h3>
+                        <div id="notes-list" class="space-y-3 mb-4">
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-semibold text-gray-700">Sarah Chen</span>
+                                    <span class="text-xs text-gray-400">Today at 2:35 PM</span>
+                                </div>
+                                <p class="text-sm text-gray-600">Customer prefers white or silver exterior. Has a trade-in (2019 Civic with 45K miles). Will prepare valuation for weekend visit.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <textarea id="note-input" class="input-field flex-1 resize-none" rows="2" placeholder="Add a note..."></textarea>
+                            <button class="btn-primary self-end" onclick="addNote()">Add Note</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右栏 30% -->
+                <div class="flex-[3] min-w-[280px] space-y-4">
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Status</label>
+                        <select id="detail-status" class="input-field">
+                            <option>New</option>
+                            <option selected>Contacted</option>
+                            <option>Qualified</option>
+                            <option>Converted</option>
+                            <option>Lost</option>
+                        </select>
+                    </div>
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Assigned To</label>
+                        <select id="detail-assigned" class="input-field">
+                            <option selected>Sarah Chen</option>
+                            <option>Mike Torres</option>
+                            <option>James Park</option>
+                        </select>
+                    </div>
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Priority</label>
+                        <select id="detail-priority" class="input-field">
+                            <option selected>High</option>
+                            <option>Medium</option>
+                            <option>Low</option>
+                        </select>
+                    </div>
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Source Info</label>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-gray-900">Facebook</div>
+                                <div class="text-xs text-gray-400">Organic + Paid</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Campaign</label>
+                        <div class="text-sm font-semibold text-gray-900 mb-1">Summer Sales Event 2024</div>
+                        <div class="text-xs text-gray-500 mb-3">SUV promotional campaign targeting families in the metro area.</div>
+                        <div class="flex items-center gap-4 text-xs text-gray-500">
+                            <span>Budget: $5,200</span>
+                            <span>Leads: 47</span>
+                        </div>
+                    </div>
+                    <div class="card p-5">
+                        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">AI Lead Score</label>
+                        <div class="flex items-center gap-4">
+                            <div class="relative w-16 h-16">
+                                <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                                    <circle cx="32" cy="32" r="28" fill="none" stroke="#E5E7EB" stroke-width="4"/>
+                                    <circle cx="32" cy="32" r="28" fill="none" stroke="#2563EB" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="35" stroke-linecap="round"/>
+                                </svg>
+                                <span class="absolute inset-0 flex items-center justify-center text-sm font-bold text-primary">82</span>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-gray-900">High Intent</div>
+                                <div class="text-xs text-gray-500">Top 15% of all leads</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Screen 3: Automation ====== -->
+        <section id="screen-automation" class="screen flex-1 p-8">
+            <div class="flex gap-6" style="min-height: calc(100vh - 140px);">
+                <!-- 左栏：规则列表 -->
+                <div class="w-[340px] flex-shrink-0 space-y-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-base font-bold text-gray-900">Automation Rules</h2>
+                        <button class="btn-primary text-sm py-1.5 px-4">New Rule</button>
+                    </div>
+                    <div id="rules-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 右栏：规则构建器 -->
+                <div class="flex-1 min-w-0">
+                    <div class="card p-6 h-full">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h3 id="rule-builder-title" class="text-lg font-bold text-gray-900">SLA: Contact within 15 min</h3>
+                                <p id="rule-builder-desc" class="text-sm text-gray-500 mt-0.5">Alert team when a new lead is not contacted within 15 minutes</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-sm text-gray-500">Active</span>
+                                <div id="rule-toggle" class="toggle active" onclick="this.classList.toggle('active')"></div>
+                            </div>
+                        </div>
+
+                        <!-- 流程构建器 -->
+                        <div class="flex items-center gap-4 mb-8 px-4">
+                            <!-- Trigger -->
+                            <div class="flow-block flex-1">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <div class="w-6 h-6 rounded-md bg-blue-50 flex items-center justify-center">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    </div>
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Trigger</span>
+                                </div>
+                                <select class="input-field text-sm">
+                                    <option selected>Lead created</option>
+                                    <option>Lead status changed</option>
+                                    <option>Form submitted</option>
+                                    <option>Call completed</option>
+                                </select>
+                            </div>
+
+                            <!-- 箭头 -->
+                            <svg width="40" height="24" viewBox="0 0 40 24" fill="none" class="flex-shrink-0">
+                                <line x1="0" y1="12" x2="32" y2="12" stroke="#D1D5DB" stroke-width="2"/>
+                                <polygon points="32,7 40,12 32,17" fill="#D1D5DB"/>
+                            </svg>
+
+                            <!-- Condition -->
+                            <div class="flow-block flex-1">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <div class="w-6 h-6 rounded-md bg-amber-50 flex items-center justify-center">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                    </div>
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Condition</span>
+                                </div>
+                                <select class="input-field text-sm mb-2">
+                                    <option selected>Not contacted in</option>
+                                    <option>No follow-up in</option>
+                                    <option>Score below</option>
+                                    <option>Source equals</option>
+                                </select>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" value="15" class="input-field text-sm text-center w-20">
+                                    <select class="input-field text-sm flex-1">
+                                        <option selected>minutes</option>
+                                        <option>hours</option>
+                                        <option>days</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 箭头 -->
+                            <svg width="40" height="24" viewBox="0 0 40 24" fill="none" class="flex-shrink-0">
+                                <line x1="0" y1="12" x2="32" y2="12" stroke="#D1D5DB" stroke-width="2"/>
+                                <polygon points="32,7 40,12 32,17" fill="#D1D5DB"/>
+                            </svg>
+
+                            <!-- Action -->
+                            <div class="flow-block flex-1">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <div class="w-6 h-6 rounded-md bg-green-50 flex items-center justify-center">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </div>
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Action</span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2 bg-green-50 rounded-lg px-3 py-2">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        <span class="text-sm font-medium text-gray-700">Send alert notification</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 bg-green-50 rounded-lg px-3 py-2">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                        <span class="text-sm font-medium text-gray-700">Escalate to manager</span>
+                                    </div>
+                                    <button class="w-full flex items-center justify-center gap-1 text-sm text-primary font-medium py-1.5 hover:bg-primary-50 rounded-lg transition-colors">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        Add Action
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 规则统计 -->
+                        <div class="border-t border-gray-100 pt-6">
+                            <h4 class="text-sm font-bold text-gray-900 mb-4">Rule Performance</h4>
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                                    <div class="text-2xl font-bold text-gray-900">342</div>
+                                    <div class="text-xs text-gray-500 mt-1">Times Triggered</div>
+                                </div>
+                                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                                    <div class="text-2xl font-bold text-gray-900">14.2</div>
+                                    <div class="text-xs text-gray-500 mt-1">Avg Min to Contact</div>
+                                </div>
+                                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                                    <div class="text-2xl font-bold text-success">96%</div>
+                                    <div class="text-xs text-gray-500 mt-1">SLA Compliance</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Screen 4: Dashboard ====== -->
+        <section id="screen-dashboard" class="screen flex-1 p-8">
+            <!-- 日期范围 -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1">
+                    <button class="px-4 py-1.5 text-sm font-medium text-gray-400 rounded-md hover:bg-gray-50">7D</button>
+                    <button class="px-4 py-1.5 text-sm font-medium bg-primary text-white rounded-md">30D</button>
+                    <button class="px-4 py-1.5 text-sm font-medium text-gray-400 rounded-md hover:bg-gray-50">90D</button>
+                    <button class="px-4 py-1.5 text-sm font-medium text-gray-400 rounded-md hover:bg-gray-50">1Y</button>
+                </div>
+                <button class="btn-secondary text-sm py-1.5 px-4">Export Report</button>
+            </div>
+
+            <!-- KPI 卡片 -->
+            <div class="grid grid-cols-4 gap-5 mb-6">
+                <div class="card kpi-card p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-medium text-gray-500">Total Leads</span>
+                        <div class="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-extrabold text-gray-900 tracking-tight">1,247</div>
+                    <div class="flex items-center gap-1 mt-1">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                        <span class="text-xs font-semibold text-success">+12.5%</span>
+                        <span class="text-xs text-gray-400 ml-1">vs last month</span>
+                    </div>
+                </div>
+                <div class="card kpi-card p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-medium text-gray-500">Conversion Rate</span>
+                        <div class="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-extrabold text-gray-900 tracking-tight">18.3%</div>
+                    <div class="flex items-center gap-1 mt-1">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                        <span class="text-xs font-semibold text-success">+2.1%</span>
+                        <span class="text-xs text-gray-400 ml-1">vs last month</span>
+                    </div>
+                </div>
+                <div class="card kpi-card p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-medium text-gray-500">Avg Response Time</span>
+                        <div class="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-extrabold text-gray-900 tracking-tight">8 min</div>
+                    <div class="flex items-center gap-1 mt-1">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                        <span class="text-xs font-semibold text-success">-3 min</span>
+                        <span class="text-xs text-gray-400 ml-1">vs last month</span>
+                    </div>
+                </div>
+                <div class="card kpi-card p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-medium text-gray-500">Revenue</span>
+                        <div class="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        </div>
+                    </div>
+                    <div class="text-3xl font-extrabold text-gray-900 tracking-tight">$482K</div>
+                    <div class="flex items-center gap-1 mt-1">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                        <span class="text-xs font-semibold text-success">+15.2%</span>
+                        <span class="text-xs text-gray-400 ml-1">vs last month</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 漏斗 + 来源图表 -->
+            <div class="grid grid-cols-12 gap-5 mb-6">
+                <!-- 漏斗图 -->
+                <div class="col-span-5 card p-6">
+                    <h3 class="text-base font-bold text-gray-900 mb-5">Lead Funnel</h3>
+                    <div class="flex flex-col items-center gap-2.5">
+                        <div class="funnel-step w-full" style="background: #2563EB;">Leads <span class="ml-3 opacity-80 font-normal">1,247</span></div>
+                        <div class="funnel-step" style="width: 72%; background: #3B82F6;">Contacted <span class="ml-3 opacity-80 font-normal">843</span></div>
+                        <div class="funnel-step" style="width: 48%; background: #60A5FA;">Qualified <span class="ml-3 opacity-80 font-normal">412</span></div>
+                        <div class="funnel-step" style="width: 30%; background: #93C5FD; color: #1E3A5F;">Converted <span class="ml-3 opacity-80 font-normal">228</span></div>
+                    </div>
+                    <div class="flex justify-between mt-5 text-xs text-gray-500 px-2">
+                        <span>67.6% to Contacted</span>
+                        <span>48.9% to Qualified</span>
+                        <span>55.3% to Converted</span>
+                    </div>
+                </div>
+
+                <!-- 来源柱状图 -->
+                <div class="col-span-7 card p-6">
+                    <h3 class="text-base font-bold text-gray-900 mb-5">Source Performance</h3>
+                    <div class="flex items-end gap-6 justify-between" style="height: 200px; padding-bottom: 32px; position: relative;">
+                        <!-- 网格线 -->
+                        <div class="absolute inset-0 flex flex-col justify-between pointer-events-none" style="bottom: 32px;">
+                            <div class="border-b border-dashed border-gray-100"></div>
+                            <div class="border-b border-dashed border-gray-100"></div>
+                            <div class="border-b border-dashed border-gray-100"></div>
+                            <div class="border-b border-dashed border-gray-100"></div>
+                            <div class="border-b border-gray-200"></div>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            <span class="text-xs font-bold text-gray-700">412</span>
+                            <div class="w-full max-w-[56px] rounded-t-md bg-primary transition-all duration-500" style="height: 100%;"></div>
+                            <span class="text-xs text-gray-500 font-medium">Facebook</span>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            <span class="text-xs font-bold text-gray-700">356</span>
+                            <div class="w-full max-w-[56px] rounded-t-md bg-primary transition-all duration-500" style="height: 86%;"></div>
+                            <span class="text-xs text-gray-500 font-medium">Google</span>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            <span class="text-xs font-bold text-gray-700">287</span>
+                            <div class="w-full max-w-[56px] rounded-t-md bg-primary transition-all duration-500" style="height: 70%;"></div>
+                            <span class="text-xs text-gray-500 font-medium">Website</span>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            <span class="text-xs font-bold text-gray-700">132</span>
+                            <div class="w-full max-w-[56px] rounded-t-md bg-primary/70 transition-all duration-500" style="height: 32%;"></div>
+                            <span class="text-xs text-gray-500 font-medium">Referral</span>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            <span class="text-xs font-bold text-gray-700">60</span>
+                            <div class="w-full max-w-[56px] rounded-t-md bg-primary/50 transition-all duration-500" style="height: 15%;"></div>
+                            <span class="text-xs text-gray-500 font-medium">Walk-in</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 销售表格 + 趋势图 -->
+            <div class="grid grid-cols-12 gap-5">
+                <!-- 销售绩效表 -->
+                <div class="col-span-5 card p-6">
+                    <h3 class="text-base font-bold text-gray-900 mb-5">Sales Performance</h3>
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-100">
+                                <th class="text-left text-xs font-semibold text-gray-500 pb-3">Rep</th>
+                                <th class="text-right text-xs font-semibold text-gray-500 pb-3">Leads</th>
+                                <th class="text-right text-xs font-semibold text-gray-500 pb-3">Conv.</th>
+                                <th class="text-right text-xs font-semibold text-gray-500 pb-3">Rate</th>
+                                <th class="text-right text-xs font-semibold text-gray-500 pb-3">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm">
+                            <tr class="border-b border-gray-50">
+                                <td class="py-3 flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-[10px] font-bold text-primary">SC</div>
+                                    <span class="font-medium text-gray-900">Sarah Chen</span>
+                                </td>
+                                <td class="text-right text-gray-600">89</td>
+                                <td class="text-right text-gray-600">22</td>
+                                <td class="text-right font-semibold text-success">24.7%</td>
+                                <td class="text-right font-semibold text-gray-900">$124K</td>
+                            </tr>
+                            <tr class="border-b border-gray-50">
+                                <td class="py-3 flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center text-[10px] font-bold text-emerald-700">MT</div>
+                                    <span class="font-medium text-gray-900">Mike Torres</span>
+                                </td>
+                                <td class="text-right text-gray-600">76</td>
+                                <td class="text-right text-gray-600">18</td>
+                                <td class="text-right font-semibold text-success">23.7%</td>
+                                <td class="text-right font-semibold text-gray-900">$108K</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center text-[10px] font-bold text-amber-700">JP</div>
+                                    <span class="font-medium text-gray-900">James Park</span>
+                                </td>
+                                <td class="text-right text-gray-600">63</td>
+                                <td class="text-right text-gray-600">11</td>
+                                <td class="text-right font-semibold text-warning">17.5%</td>
+                                <td class="text-right font-semibold text-gray-900">$82K</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 趋势折线图 -->
+                <div class="col-span-7 card p-6">
+                    <h3 class="text-base font-bold text-gray-900 mb-5">Lead Trend</h3>
+                    <div style="position: relative;">
+                        <svg viewBox="0 0 560 180" class="w-full" style="overflow: visible;">
+                            <defs>
+                                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#2563EB" stop-opacity="0.15"/>
+                                    <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- 网格线 -->
+                            <line x1="40" y1="20" x2="540" y2="20" stroke="#F3F4F6" stroke-width="1"/>
+                            <line x1="40" y1="55" x2="540" y2="55" stroke="#F3F4F6" stroke-width="1"/>
+                            <line x1="40" y1="90" x2="540" y2="90" stroke="#F3F4F6" stroke-width="1"/>
+                            <line x1="40" y1="125" x2="540" y2="125" stroke="#F3F4F6" stroke-width="1"/>
+                            <line x1="40" y1="150" x2="540" y2="150" stroke="#E5E7EB" stroke-width="1"/>
+                            <!-- Y轴标签 -->
+                            <text x="30" y="24" text-anchor="end" font-size="11" fill="#9CA3AF">400</text>
+                            <text x="30" y="59" text-anchor="end" font-size="11" fill="#9CA3AF">300</text>
+                            <text x="30" y="94" text-anchor="end" font-size="11" fill="#9CA3AF">200</text>
+                            <text x="30" y="129" text-anchor="end" font-size="11" fill="#9CA3AF">100</text>
+                            <text x="30" y="154" text-anchor="end" font-size="11" fill="#9CA3AF">0</text>
+                            <!-- 面积填充 -->
+                            <polygon points="40,128 128,108 216,96 304,75 392,52 480,38 540,30 540,150 40,150" fill="url(#areaGrad)"/>
+                            <!-- 折线 -->
+                            <polyline points="40,128 128,108 216,96 304,75 392,52 480,38 540,30" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- 数据点 -->
+                            <circle cx="40" cy="128" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="128" cy="108" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="216" cy="96" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="304" cy="75" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="392" cy="52" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="480" cy="38" r="4" fill="#fff" stroke="#2563EB" stroke-width="2"/>
+                            <circle cx="540" cy="30" r="4" fill="#2563EB" stroke="#2563EB" stroke-width="2"/>
+                            <!-- 数据标签 -->
+                            <text x="40" y="120" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">142</text>
+                            <text x="128" y="100" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">168</text>
+                            <text x="216" y="88" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">189</text>
+                            <text x="304" y="67" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">215</text>
+                            <text x="392" y="44" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">268</text>
+                            <text x="480" y="30" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">312</text>
+                            <!-- X轴标签 -->
+                            <text x="40" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Jan</text>
+                            <text x="128" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Feb</text>
+                            <text x="216" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Mar</text>
+                            <text x="304" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Apr</text>
+                            <text x="392" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">May</text>
+                            <text x="480" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Jun</text>
+                            <text x="540" y="170" text-anchor="middle" font-size="11" fill="#9CA3AF">Jul</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 新增线索弹窗 -->
+    <div id="modal-overlay" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900">Add New Lead</h2>
+                <button onclick="closeModal()" class="p-1 rounded-md hover:bg-gray-100 transition-colors">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-1.5">First Name</label>
+                        <input type="text" id="modal-fname" class="input-field" placeholder="John">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-1.5">Last Name</label>
+                        <input type="text" id="modal-lname" class="input-field" placeholder="Doe">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-700 block mb-1.5">Phone</label>
+                    <input type="tel" id="modal-phone" class="input-field" placeholder="(555) 000-0000">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-700 block mb-1.5">Email</label>
+                    <input type="email" id="modal-email" class="input-field" placeholder="john.doe@email.com">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-1.5">Source</label>
+                        <select id="modal-source" class="input-field">
+                            <option>Facebook</option>
+                            <option>Google Ads</option>
+                            <option>Website</option>
+                            <option>Referral</option>
+                            <option>Walk-in</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700 block mb-1.5">Priority</label>
+                        <select id="modal-priority" class="input-field">
+                            <option>High</option>
+                            <option selected>Medium</option>
+                            <option>Low</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-700 block mb-1.5">Assign To</label>
+                    <select id="modal-assigned" class="input-field">
+                        <option>Sarah Chen</option>
+                        <option>Mike Torres</option>
+                        <option>James Park</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 mt-8">
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn-primary" onclick="addLead()">Save Lead</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast" style="display:none;" class="toast"></div>
+
+    <script>
+        // ========== 数据定义 ==========
+        const leads = [
+            { name: "James Rodriguez", phone: "(555) 234-5678", email: "j.rodriguez@email.com", source: "Facebook", status: "Contacted", priority: "High", assigned: "Sarah Chen", lastContacted: "2h ago", nextFollowUp: "Today", initials: "JR" },
+            { name: "Emily Watson", phone: "(555) 345-6789", email: "e.watson@email.com", source: "Google Ads", status: "New", priority: "Medium", assigned: "Mike Torres", lastContacted: "Never", nextFollowUp: "Tomorrow", initials: "EW" },
+            { name: "David Kim", phone: "(555) 456-7890", email: "d.kim@email.com", source: "Website", status: "Qualified", priority: "High", assigned: "Sarah Chen", lastContacted: "1d ago", nextFollowUp: "Today", initials: "DK" },
+            { name: "Lisa Thompson", phone: "(555) 567-8901", email: "l.thompson@email.com", source: "Referral", status: "Converted", priority: "Low", assigned: "James Park", lastContacted: "3d ago", nextFollowUp: "—", initials: "LT" },
+            { name: "Robert Chen", phone: "(555) 678-9012", email: "r.chen@email.com", source: "Google Ads", status: "New", priority: "High", assigned: "Mike Torres", lastContacted: "Never", nextFollowUp: "Today", initials: "RC" },
+            { name: "Amanda Foster", phone: "(555) 789-0123", email: "a.foster@email.com", source: "Facebook", status: "Contacted", priority: "Medium", assigned: "Sarah Chen", lastContacted: "5h ago", nextFollowUp: "Tomorrow", initials: "AF" },
+            { name: "Carlos Mendez", phone: "(555) 890-1234", email: "c.mendez@email.com", source: "Website", status: "Lost", priority: "Medium", assigned: "James Park", lastContacted: "7d ago", nextFollowUp: "—", initials: "CM" },
+            { name: "Jennifer Liu", phone: "(555) 901-2345", email: "j.liu@email.com", source: "Referral", status: "Qualified", priority: "High", assigned: "Mike Torres", lastContacted: "4h ago", nextFollowUp: "Today", initials: "JL" },
+            { name: "Thomas Brown", phone: "(555) 012-3456", email: "t.brown@email.com", source: "Google Ads", status: "Contacted", priority: "Low", assigned: "Sarah Chen", lastContacted: "2d ago", nextFollowUp: "Next week", initials: "TB" },
+            { name: "Rachel Green", phone: "(555) 123-4567", email: "r.green@email.com", source: "Facebook", status: "New", priority: "Medium", assigned: "James Park", lastContacted: "Never", nextFollowUp: "Tomorrow", initials: "RG" },
+            { name: "Michael Scott", phone: "(555) 234-8901", email: "m.scott@email.com", source: "Walk-in", status: "Qualified", priority: "High", assigned: "Sarah Chen", lastContacted: "6h ago", nextFollowUp: "Today", initials: "MS" },
+            { name: "Priya Patel", phone: "(555) 345-9012", email: "p.patel@email.com", source: "Website", status: "New", priority: "Low", assigned: "Mike Torres", lastContacted: "Never", nextFollowUp: "Next week", initials: "PP" },
+        ];
+
+        const automationRules = [
+            { id: 1, name: "SLA: Contact within 15 min", desc: "Alert team when a new lead is not contacted within 15 minutes", active: true, icon: "clock" },
+            { id: 2, name: "Auto Assign Leads", desc: "Round-robin assignment based on source and rep availability", active: true, icon: "users" },
+            { id: 3, name: "Follow-up Reminder", desc: "Remind assigned rep if no follow-up activity within 24 hours", active: true, icon: "bell" },
+            { id: 4, name: "Lost Lead Recovery", desc: "Re-engage lost leads with automated email sequence after 30 days", active: false, icon: "refresh" },
+            { id: 5, name: "High-Priority Escalation", desc: "Escalate high-priority leads to sales manager if uncontacted in 5 min", active: true, icon: "arrow-up" },
+        ];
+
+        // ========== 页面切换 ==========
+        const pageTitles = {
+            listing: { title: "Lead Listing", sub: "Manage and track all your sales leads" },
+            details: { title: "Lead Details", sub: "Full context for this lead" },
+            automation: { title: "Automation", sub: "Configure intelligent workflow rules" },
+            dashboard: { title: "Dashboard", sub: "Business insights and performance metrics" },
+        };
+
+        function switchScreen(screenId) {
+            // 隐藏所有屏幕
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + screenId).classList.add('active');
+            // 更新导航高亮
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`.nav-item[data-screen="${screenId}"]`).classList.add('active');
+            // 更新标题
+            document.getElementById('page-title').textContent = pageTitles[screenId].title;
+            document.getElementById('page-subtitle').textContent = pageTitles[screenId].sub;
+        }
+
+        // ========== 状态标签样式 ==========
+        function getStatusTag(status) {
+            const styles = {
+                'New': 'bg-blue-50 text-blue-700',
+                'Contacted': 'bg-amber-50 text-amber-700',
+                'Qualified': 'bg-purple-50 text-purple-700',
+                'Converted': 'bg-green-50 text-green-700',
+                'Lost': 'bg-red-50 text-red-700',
+            };
+            return `<span class="tag ${styles[status] || 'bg-gray-100 text-gray-700'}">${status}</span>`;
+        }
+
+        function getPriorityTag(priority) {
+            const styles = {
+                'High': 'bg-red-50 text-red-700',
+                'Medium': 'bg-amber-50 text-amber-700',
+                'Low': 'bg-green-50 text-green-700',
+            };
+            const dots = { 'High': '#DC2626', 'Medium': '#F59E0B', 'Low': '#16A34A' };
+            return `<span class="tag ${styles[priority]}"><span style="width:6px;height:6px;border-radius:50%;background:${dots[priority]};margin-right:6px;display:inline-block;"></span>${priority}</span>`;
+        }
+
+        // ========== 渲染线索表格 ==========
+        function renderLeads(data) {
+            const tbody = document.getElementById('leads-table-body');
+            tbody.innerHTML = data.map((lead, i) => `
+                <tr class="table-row clickable border-b border-gray-50" onclick="viewLead(${i})">
+                    <td class="px-5 py-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold flex-shrink-0">${lead.initials}</div>
+                            <div>
+                                <div class="text-[13px] font-semibold text-gray-900">${lead.name}</div>
+                                <div class="text-xs text-gray-400">${lead.email}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-[13px] text-gray-600">${lead.phone}</td>
+                    <td class="px-4 py-3 text-[13px] text-gray-600">${lead.source}</td>
+                    <td class="px-4 py-3">${getStatusTag(lead.status)}</td>
+                    <td class="px-4 py-3">${getPriorityTag(lead.priority)}</td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[9px] font-bold text-gray-600">${lead.assigned.split(' ').map(n=>n[0]).join('')}</div>
+                            <span class="text-[13px] text-gray-600">${lead.assigned}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-[13px] text-gray-500">${lead.lastContacted}</td>
+                    <td class="px-4 py-3 text-[13px] ${lead.nextFollowUp === 'Today' ? 'font-semibold text-primary' : 'text-gray-500'}">${lead.nextFollowUp}</td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="event.stopPropagation();showToast('Calling ${lead.name}...')" class="p-1.5 rounded-md hover:bg-gray-100 transition-colors" title="Call">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            </button>
+                            <button onclick="event.stopPropagation();viewLead(${i})" class="p-1.5 rounded-md hover:bg-gray-100 transition-colors" title="Edit">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('lead-count').textContent = `Showing ${data.length} of ${leads.length} leads`;
+        }
+
+        // ========== 筛选线索 ==========
+        function filterLeads() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const status = document.getElementById('filter-status').value;
+            const source = document.getElementById('filter-source').value;
+            const assigned = document.getElementById('filter-assigned').value;
+
+            const filtered = leads.filter(lead => {
+                if (search && !lead.name.toLowerCase().includes(search) && !lead.phone.includes(search) && !lead.email.toLowerCase().includes(search)) return false;
+                if (status && lead.status !== status) return false;
+                if (source && lead.source !== source) return false;
+                if (assigned && lead.assigned !== assigned) return false;
+                return true;
+            });
+            renderLeads(filtered);
+        }
+
+        // ========== 查看线索详情 ==========
+        function viewLead(index) {
+            const lead = leads[index];
+            document.getElementById('detail-name').textContent = lead.name;
+            document.getElementById('detail-avatar').textContent = lead.initials;
+            document.getElementById('detail-phone').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> ${lead.phone}`;
+            document.getElementById('detail-email').textContent = lead.email;
+            document.getElementById('detail-status').value = lead.status;
+            document.getElementById('detail-assigned').value = lead.assigned;
+            document.getElementById('detail-priority').value = lead.priority;
+            switchScreen('details');
+        }
+
+        // ========== 弹窗控制 ==========
+        function openModal() {
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('modal-fname').focus();
+        }
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            // 清空表单
+            ['modal-fname','modal-lname','modal-phone','modal-email'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        // ========== 新增线索 ==========
+        function addLead() {
+            const fname = document.getElementById('modal-fname').value.trim();
+            const lname = document.getElementById('modal-lname').value.trim();
+            if (!fname || !lname) {
+                showToast('Please enter both first and last name', 'error');
+                return;
+            }
+            const phone = document.getElementById('modal-phone').value.trim() || '(555) 000-0000';
+            const email = document.getElementById('modal-email').value.trim() || `${fname.toLowerCase()}.${lname.toLowerCase()}@email.com`;
+            const newLead = {
+                name: `${fname} ${lname}`,
+                phone: phone,
+                email: email,
+                source: document.getElementById('modal-source').value,
+                status: 'New',
+                priority: document.getElementById('modal-priority').value,
+                assigned: document.getElementById('modal-assigned').value,
+                lastContacted: 'Never',
+                nextFollowUp: 'Today',
+                initials: fname[0] + lname[0],
+            };
+            leads.unshift(newLead);
+            renderLeads(leads);
+            closeModal();
+            showToast(`Lead "${newLead.name}" added successfully`);
+        }
+
+        // ========== 添加备注 ==========
+        function addNote() {
+            const input = document.getElementById('note-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const now = new Date();
+            const timeStr = `Today at ${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2,'0')} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
+            const noteHtml = `
+                <div class="bg-gray-50 rounded-lg p-3">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-gray-700">Sarah Chen</span>
+                        <span class="text-xs text-gray-400">${timeStr}</span>
+                    </div>
+                    <p class="text-sm text-gray-600">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>
+                </div>
+            `;
+            document.getElementById('notes-list').insertAdjacentHTML('afterbegin', noteHtml);
+            input.value = '';
+            showToast('Note added successfully');
+        }
+
+        // ========== Toast 通知 ==========
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'error' ? '#DC2626' : '#111827';
+            toast.style.display = 'block';
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => { toast.style.display = 'none'; }, 2800);
+        }
+
+        // ========== 渲染自动化规则 ==========
+        function renderRules() {
+            const container = document.getElementById('rules-list');
+            container.innerHTML = automationRules.map((rule, i) => `
+                <div class="rule-item card p-4 ${i === 0 ? 'selected' : ''}" onclick="selectRule(${i})">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-semibold text-gray-900">${rule.name}</div>
+                            <div class="text-xs text-gray-500 mt-1">${rule.desc}</div>
+                        </div>
+                        <div class="toggle ${rule.active ? 'active' : ''}" onclick="event.stopPropagation();toggleRule(${i},this)"></div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-3">
+                        <span class="tag ${rule.active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}">${rule.active ? 'Active' : 'Inactive'}</span>
+                        <span class="text-xs text-gray-400">Triggered 342 times</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectRule(index) {
+            const rule = automationRules[index];
+            document.getElementById('rule-builder-title').textContent = rule.name;
+            document.getElementById('rule-builder-desc').textContent = rule.desc;
+            const toggle = document.getElementById('rule-toggle');
+            toggle.classList.toggle('active', rule.active);
+            // 更新选中状态
+            document.querySelectorAll('.rule-item').forEach((el, i) => {
+                el.classList.toggle('selected', i === index);
+            });
+        }
+
+        function toggleRule(index, el) {
+            automationRules[index].active = !automationRules[index].active;
+            el.classList.toggle('active');
+            renderRules();
+            showToast(`Rule "${automationRules[index].name}" ${automationRules[index].active ? 'activated' : 'deactivated'}`);
+        }
+
+        // ========== 初始化 ==========
+        renderLeads(leads);
+        renderRules();
+    </script>
+</body>
+</html>
